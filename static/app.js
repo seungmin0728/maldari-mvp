@@ -762,7 +762,12 @@
         const br = await fetch('/api/explain-bill', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({source_text:state.sourceText}) });
         if (!br.ok) throw new Error('빌드 오류');
         const bd = await br.json();
-        state.result = `${bd.money ? '💰 내야 할 돈: ' + bd.money : ''}${bd.due ? '\n📅 언제까지: ' + bd.due : ''}${bd.todo ? '\n✅ 해야 할 일: ' + bd.todo : ''}${bd.tip ? '\n💡 알아 두면 좋은 점: ' + bd.tip : ''}`.trim();
+        state.result = '';
+        if (bd.notice) {
+          state.result = bd.notice;
+        } else {
+          state.result = `${bd.money ? '💰 내야 할 돈: ' + bd.money : ''}${bd.due ? '\n📅 언제까지: ' + bd.due : ''}${bd.todo ? '\n✅ 해야 할 일: ' + bd.todo : ''}${bd.tip ? '\n💡 알아 두면 좋은 점: ' + bd.tip : ''}`.trim();
+        }
         removeTyping(typingEl);
         chatInput.disabled = true;
         sendBtn.disabled = true;
@@ -1098,13 +1103,20 @@
       const card = document.querySelector('.scam-check-card');
       if (card) {
         let msg;
-        if (e?.status === 503 || (typeof e === 'object' && e?.response?.status === 503)) {
+        const status = e?.status || (typeof e === 'object' && e?.response?.status);
+        const detail = (typeof e === 'object' && e?.response?.data?.detail) || '';
+        if (status === 429) {
+          msg = '잠깐 너무 많이 눌렀어요. 1분 뒤 다시 해 주세요.';
+        } else if (status === 400 && detail === 'too_long') {
+          msg = '글이 너무 길어요. 중요한 부분만 붙여 넣어 주세요.';
+        } else if (status === 503) {
           msg = '지금 사용하는 분이 많아요. 잠시 후 다시 눌러 주세요.';
         } else {
           msg = '잠깐 문제가 생겼어요. 다시 눌러 주세요.';
         }
         card.innerHTML += `<div style="margin-top:0.6rem;padding:0.6rem;background:#fdecea;border-radius:0.6rem;color:#b3261e;font-size:0.88rem;">${msg}</div>`;
       }
+    } finally {
       submitBtn.disabled = false; submitBtn.textContent = '확인';
       state.isProcessing = false;
       state.isBuildingRunning = false;

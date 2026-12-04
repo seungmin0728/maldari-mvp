@@ -797,6 +797,7 @@ class ExplainBillResponse(BaseModel):
     due: str = ""
     todo: str = ""
     tip: str = ""
+    notice: str = ""
 
 
 @app.post("/api/explain-bill")
@@ -861,8 +862,8 @@ async def api_explain_bill(request: Request):
             # 4칸 모두 비어 있으면 안내문 누락 처리
             if not (money or due or todo or tip):
                 return ExplainBillResponse(
-                    money="", due="", todo="안내문에서 금액이나 날짜를 찾지 못했어요. 내용을 다시 확인해 주세요.",
-                    tip=""
+                    money="", due="", todo="", tip="",
+                    notice="안내문에서 금액이나 날짜를 찾지 못했어요. 내용을 다시 확인해 주세요."
                 )
 
             return ExplainBillResponse(money=money, due=due, todo=todo, tip=tip)
