@@ -25,6 +25,12 @@ python server.py
 
 서버는 `http://localhost:8000`에서 실행됩니다. 모바일 기기에서 테스트하려면 같은 네트워크에서 `http://<서버IP>:8000`으로 접속하세요.
 
+## 점검
+
+```bash
+python tests/smoke_test.py
+```
+
 ## API 엔드포인트
 
 ### POST /api/clarify — 되묻기
