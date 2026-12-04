@@ -929,8 +929,13 @@
   // API 오류 안내 표시
   function showApiError(err) {
     const status = err?.status || (typeof err === 'object' && err?.response?.status);
+    const detail = (typeof err === 'object' && err?.response?.data?.detail) || '';
     let msg;
-    if (status === 503) {
+    if (status === 429) {
+      msg = '잠깐 너무 많이 눌렀어요. 1분 뒤 다시 해 주세요.';
+    } else if (status === 400 && detail.includes('too_long')) {
+      msg = '글이 너무 길어요. 중요한 부분만 붙여 넣어 주세요.';
+    } else if (status === 503) {
       msg = '지금 사용하는 분이 많아요. 잠시 후 다시 눌러 주세요.';
     } else {
       msg = '잠깐 문제가 생겼어요. 다시 눌러 주세요.';
