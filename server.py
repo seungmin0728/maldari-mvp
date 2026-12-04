@@ -53,20 +53,10 @@ def check_rate_limit(ip: str) -> bool:
 # ============================================================
 MAX_INPUT_LENGTH = 2000
 
-def check_input_length(request: Request) -> Optional[str]:
-    """JSON body에서 user_message, message, source_text 중 2000자 초과면 오류 문자열 반환."""
-    try:
-        body = request.body()
-        body_str = body.decode("utf-8") if body else "{}"
-        body = json.loads(body_str)
-    except Exception:
-        return None
-    if body is None:
-        return None
-    for field in ("user_message", "message", "source_text"):
-        val = body.get(field)
-        if val and len(val) > MAX_INPUT_LENGTH:
-            return f"{field}가 {len(val)}자로 허용 길이({MAX_INPUT_LENGTH}자)를 초과했습니다."
+def check_len(text: str) -> None:
+    """text가 MAX_INPUT_LENGTH 초과면 HTTPException(400, detail="too_long") 발생."""
+    if text and len(text) > MAX_INPUT_LENGTH:
+        raise HTTPException(status_code=400, detail="too_long")
     return None
 
 # 서버 로그 설정
@@ -474,6 +464,7 @@ async def api_clarify(request: Request):
     if not req.user_message.strip():
         raise HTTPException(status_code=400, detail="user_message는 비어 있을 수 없습니다.")
 
+    check_len(req.user_message)
     masked_message = mask_pii(req.user_message)
 
     # ===== 코드 기반 차단: AI 호출 전에 걸러야 할 요청 =====
@@ -671,6 +662,7 @@ async def api_build(request: Request):
     if not req.user_message.strip():
         raise HTTPException(status_code=400, detail="user_message는 비어 있을 수 없습니다.")
 
+    check_len(req.user_message)
     masked_message = mask_pii(req.user_message)
     masked_source_text = mask_pii(req.source_text) if req.source_text else None
     masked_answers = []
@@ -819,6 +811,8 @@ async def api_explain_bill(request: Request):
     if not req.source_text.strip():
         raise HTTPException(status_code=400, detail="source_text는 비어 있을 수 없습니다.")
 
+    check_len(req.source_text)
+
     masked_source = mask_pii(req.source_text)
 
     prompt = SYSTEM_BILL_EXPLAIN.replace("{masked_source_text}", masked_source)
@@ -851,7 +845,7 @@ async def api_explain_bill(request: Request):
             if any(w in todo for w in ["감면", "할인", "연체", "가산금", "자동이체"]):
                 amt_m = re.search(r'(\d[,\d]*\d)\s*원', req.source_text)
                 amt = amt_m.group(1) if amt_m else ""
-                due_m = re.search(r'(\d{4})[\\.\s]*[-년]?\s*(\d{1,2})[\\.\s]*[-월]?\s*(\d{1,2})', req.source_text)
+                due_m = re.search(r'(\d{4})[\\\\.\\s]*[-년]?\s*(\d{1,2})[\\\\.\\s]*[-월]?\s*(\d{1,2})', req.source_text)
                 if due_m:
                     y, m, d = due_m.group(1), due_m.group(2), due_m.group(3)
                     due_clean = f"{y}년 {int(m)}월 {int(d)}일까지"
@@ -863,6 +857,13 @@ async def api_explain_bill(request: Request):
                         due_clean = ""
                 if amt and due_clean:
                     todo = f"{due_clean}까지 {amt}원을 내세요."
+
+            # 4칸 모두 비어 있으면 안내문 누락 처리
+            if not (money or due or todo or tip):
+                return ExplainBillResponse(
+                    money="", due="", todo="안내문에서 금액이나 날짜를 찾지 못했어요. 내용을 다시 확인해 주세요.",
+                    tip=""
+                )
 
             return ExplainBillResponse(money=money, due=due, todo=todo, tip=tip)
         except json.JSONDecodeError:
@@ -1106,12 +1107,7 @@ async def api_scam_check(request: Request):
     if not req.message.strip():
         raise HTTPException(status_code=400, detail="message는 비어 있을 수 없습니다.")
 
-    # 입력 길이 제한 (2000자 초과 시 400)
-    if len(req.message) > MAX_INPUT_LENGTH:
-        raise HTTPException(
-            status_code=400,
-            detail=f"message가 {len(req.message)}자로 허용 길이({MAX_INPUT_LENGTH}자)를 초과했습니다."
-        )
+    check_len(req.message)
 
     # 1. 개인정보 가리기
     masked = mask_pii(req.message)
