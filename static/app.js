@@ -8,11 +8,6 @@
   const chatInput = $('#chatInput');
   const chatInputWrap = document.querySelector('.chat-input-bar');
   const sendBtn = $('#sendBtn');
-  const fileBtn = $('#fileBtn');
-  const fileInput = $('#fileInput');
-  const fileChip = $('#fileChip');
-  const fileChipName = $('#fileChipName');
-  const fileChipRemove = $('#fileChipRemove');
   const voiceBtn = $('#voiceBtn');
   const loadingOverlay = $('#loadingOverlay');
 
@@ -23,7 +18,6 @@
     typingTimer: null,
   };
 
-  const SUPPORTED = ['.txt','.csv','.json','.md','.html','.htm','.py','.js','.css','.xml','.yaml','.yml','.log','.ini','.cfg','.conf','.sh','.bat'];
 
   function maskPII(t) {
     t = t.replace(/(?<!\d)(\d{6}[1-4]\d{6}|\d{6}-[1-4]\d{6})(?!\d)/g, '[주민등록번호]');
@@ -32,16 +26,8 @@
     t = t.replace(/(?<=이름|성명|세대주|호칭|엄마|아빠|할머니|할아버지|할배|아버님|어머님|부인|신랑|신부|사위|딸|아들|누나|형|언니|오빠|동생|\s|:)\s*([\uAC00-\uD7A3]{2,4})\b/gi, '○○○');
     return t;
   }
-  function isTextFile(n) { const e = n.substring(n.lastIndexOf('.')).toLowerCase(); return SUPPORTED.includes(e); }
-  function readFile(f) { return new Promise(function(r,rej) { const rd = new FileReader(); rd.onload = function(e){r(e.target.result);}; rd.onerror = function(){rej(new Error('실패'));}; rd.readAsText(f); }); }
-  function attachFile(file) {
-    if (!isTextFile(file.name)) { alert('텍스트 파일만 지원해요.'); fileInput.value=''; return; }
-    readFile(file).then(c => { state.fileContent=c; state.fileName=file.name; fileChipName.textContent=file.name; fileChip.classList.remove('hidden'); }).catch(e => { alert('오류: '+e.message); fileInput.value=''; });
-  }
-  function removeFile() { state.fileContent=''; state.fileName=''; fileChip.classList.add('hidden'); fileInput.value=''; }
   function getFullMsg() {
     let m = state.userMessage;
-    if (state.fileContent) { const p = state.fileContent.substring(0,3000); const mo = state.fileContent.length>3000?'... (이하 생략)':''; m = '[파일: '+state.fileName+']\n'+p+mo+'\n\n'+m; }
     return m;
   }
   function scrollBottom() {
@@ -970,13 +956,9 @@
 
   if (sendBtn) sendBtn.addEventListener('click', sendMsg);
   if (chatInput) chatInput.addEventListener('keydown', function(e){ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); sendMsg(); } });
-  if (fileBtn) fileBtn.addEventListener('click', () => { fileInput.click(); });
-  if (fileInput) fileInput.addEventListener('change', function(){ if(fileInput.files&&fileInput.files[0]) attachFile(fileInput.files[0]); });
-  if (fileChipRemove) fileChipRemove.addEventListener('click', removeFile);
   const ib = document.querySelector('.chat-input-bar');
   if (ib) {
     ib.addEventListener('dragover', function(e){e.preventDefault();});
-    ib.addEventListener('drop', function(e){ e.preventDefault(); const fs=e.dataTransfer.files; if(fs&&fs[0]) attachFile(fs[0]); });
   }
   // ===== 누락된 함수 복원 =====
 

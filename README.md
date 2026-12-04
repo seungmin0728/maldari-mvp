@@ -41,7 +41,7 @@
 
 ```
 브라우저(모바일 웹) 
-  → FastAPI server.py (localhost:8000)
+  → FastAPI 서버 (server.py)
     → Upstage Solar Pro 4 (api.upstage.ai)
 ```
 
