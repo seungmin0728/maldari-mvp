@@ -1090,32 +1090,48 @@
     if (!text) { input.focus(); return; }
     const submitBtn = document.getElementById('scamCheckSubmit');
     submitBtn.disabled = true; submitBtn.textContent = '확인 중…';
+
+    // 오류 표시용 div 준비 (재사용)
+    let errorDiv = document.getElementById('scamCheckError');
+    if (!errorDiv) {
+      errorDiv = document.createElement('div');
+      errorDiv.id = 'scamCheckError';
+      errorDiv.style.cssText = 'margin-top:0.6rem;padding:0.6rem;background:#fdecea;border-radius:0.6rem;color:#b3261e;font-size:0.88rem;';
+      const card = document.querySelector('.scam-check-card');
+      if (card) card.appendChild(errorDiv);
+    }
+    errorDiv.textContent = '';
+
     try {
       const resp = await fetch('/api/scam-check', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: text })
       });
-      if (!resp.ok) throw new Error('오류');
+      if (!resp.ok) {
+        let detail = '';
+        try { detail = (await resp.json()).detail || ''; } catch (_) {}
+        const err = new Error('api');
+        err.status = resp.status;
+        err.detail = detail;
+        throw err;
+      }
       const data = await resp.json();
       renderScamResult(data);
     } catch(e) {
-      const card = document.querySelector('.scam-check-card');
-      if (card) {
-        let msg;
-        const status = e?.status || (typeof e === 'object' && e?.response?.status);
-        const detail = (typeof e === 'object' && e?.response?.data?.detail) || '';
-        if (status === 429) {
-          msg = '잠깐 너무 많이 눌렀어요. 1분 뒤 다시 해 주세요.';
-        } else if (status === 400 && detail === 'too_long') {
-          msg = '글이 너무 길어요. 중요한 부분만 붙여 넣어 주세요.';
-        } else if (status === 503) {
-          msg = '지금 사용하는 분이 많아요. 잠시 후 다시 눌러 주세요.';
-        } else {
-          msg = '잠깐 문제가 생겼어요. 다시 눌러 주세요.';
-        }
-        card.innerHTML += `<div style="margin-top:0.6rem;padding:0.6rem;background:#fdecea;border-radius:0.6rem;color:#b3261e;font-size:0.88rem;">${msg}</div>`;
+      let msg;
+      const status = e?.status;
+      const detail = e?.detail || '';
+      if (status === 429) {
+        msg = '잠깐 너무 많이 눌렀어요. 1분 뒤 다시 해 주세요.';
+      } else if (status === 400 && detail === 'too_long') {
+        msg = '글이 너무 길어요. 중요한 부분만 붙여 넣어 주세요.';
+      } else if (status === 503) {
+        msg = '지금 사용하는 분이 많아요. 잠시 후 다시 눌러 주세요.';
+      } else {
+        msg = '잠깐 문제가 생겼어요. 다시 눌러 주세요.';
       }
+      errorDiv.textContent = msg;
     } finally {
       submitBtn.disabled = false; submitBtn.textContent = '확인';
       state.isProcessing = false;
