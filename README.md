@@ -4,7 +4,7 @@
 
 ## 서비스 주소
 
-배포 주소: 준비 중
+배포 주소: https://maldari-mvp.onrender.com
 
 ## 주요 기능
 
