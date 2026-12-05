@@ -256,7 +256,7 @@
     if (type === 'result') {
       scrollToResult();
       highlightResult();
-    } else {
+    } else if (type !== 'question') {
       scrollBottom();
     }
   }
@@ -461,6 +461,20 @@
     // 요약 업데이트
     const summaryDiv = document.querySelector('.answer-summary');
     if (summaryDiv) updateAnswerSummary(summaryDiv, state.questions, state.answers);
+    // 다음 질문이 화면 밖에 있으면 그 질문의 맨 위로 스크롤
+    if (idx + 1 < state.questions.length) {
+      const nextCard = document.querySelector('.qr-question-card:nth-of-type(' + (idx + 2) + ')');
+      // nth-of-type은 1부터 시작, idx는 0부터 시작이므로 idx+2
+      if (nextCard) {
+        const rect = nextCard.getBoundingClientRect();
+        if (rect.top > window.innerHeight || rect.bottom < 0) {
+          nextCard.style.scrollMarginTop = '80px';
+          requestAnimationFrame(() => {
+            nextCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+        }
+      }
+    }
   }
 
   let writeInlineWrap = null;
@@ -689,6 +703,14 @@
       if (state.questions.length === 0 && !state.isBuildingRunning) { await doBuildRun(); return; }
       const qt = state.questions.length===1 ? state.questions[0].question : state.summary;
       addMsg('assistant','question', qt, {questions: state.questions});
+      // 말다리 답변(summary) 버블을 헤더 바로 아래로 스크롤
+      const lastMsg = chatMessages.lastElementChild;
+      if (lastMsg) {
+        lastMsg.style.scrollMarginTop = '80px';
+        requestAnimationFrame(() => {
+          lastMsg.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
       // 질문 표시 중: 입력창 비활성화
       chatInputWrap.classList.add('question-mode');
       chatInput.placeholder = '위의 보기를 눌러 답해 주세요';
