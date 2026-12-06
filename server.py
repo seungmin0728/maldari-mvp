@@ -1032,9 +1032,10 @@ def rule_check(message: str):
         signals.append("기관 사칭·돈 요구")
 
     # --- 결제 사칭 (새 규칙) ---
-    # ("결제" 또는 "승인") + (본인아닐/문의/연락) + 전화번호 → 위험
+    # ("결제" 또는 "승인") 단어가 반드시 있어야 걸리게 함
+    # + (본인아닐/문의/연락) + 전화번호 → 위험
     # 단, "누적"이 있고 verify 요청이 없으면 진짜 카드 알림 → 건너뜀
-    has_payment = "결제" in text or "승인" in text
+    has_payment = ("결제" in text or "승인" in text)
     requires_verify = ("본인 아닐" in text or "본인이 아닌" in text or
                        "문의" in text or "연락" in text)
     has_phone = bool(re.search(r'\d{2,4}[-]\d{3,4}', text))

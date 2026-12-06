@@ -63,6 +63,14 @@ data = r.json()
 check("위험 판정 → reasons 1개 이상",
       len(data.get("reasons", [])) >= 1, f"reasons={len(data.get('reasons', []))}")
 
+# ==== 결제 사칭 조건 검증 ====
+# "결제"나 "승인"이 없는 택배 문자는 결제 사칭으로 걸리지 않아야 함
+r = client.post("/api/scam-check", json={"message": "[CJ대한통운] 고객님 택배가 주소지 오류로 배송 불가합니다. 아래 링크에서 주소를 확인해 주세요 cj-dlv.kr/a1"})
+data = r.json()
+check("택배 문자 → reasons에 '결제' 없음",
+      r.status_code == 200 and not any("결제" in reason for reason in data.get("reasons", [])),
+      f"level={data.get('level')}, reasons={data.get('reasons')}, signals={data.get('signals')}")
+
 # ==== 고지서 /api/explain-bill ====
 r = client.post("/api/explain-bill", json={"source_text": "수도요금 납부금액 32,400원. 납기일 12월 25일."})
 data = r.json()
